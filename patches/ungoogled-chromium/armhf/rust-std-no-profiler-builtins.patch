@@ -1,0 +1,15 @@
+--- a/build/rust/std/BUILD.gn
++++ b/build/rust/std/BUILD.gn
+@@ -71,8 +71,11 @@ if (toolchain_has_rust) {
+   # rlib files which are distributed alongside Rust's prebuilt stdlib, but we
+   # don't need to pass to the C++ linker because they're used for specialized
+   # purposes.
++  #
++  # profiler_builtins is only needed for coverage/PGO instrumentation and is not
++  # shipped in the rustup stdlib of some targets (for example
++  # thumbv7neon-unknown-linux-gnueabihf), so it is not expected here.
+   skip_stdlib_files = [
+-    "profiler_builtins",
+     "rustc_std_workspace_alloc",
+     "rustc_std_workspace_core",
+   ]
