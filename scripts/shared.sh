@@ -223,7 +223,9 @@ setup_toolchain() {
 gn_gen() {
 	cd "${_src_dir}"
 	./tools/gn/bootstrap/bootstrap.py -o out/Default/gn --skip-generate-buildfiles
-	./out/Default/gn gen out/Default --fail-on-unused-args
+	# no --fail-on-unused-args: some args in ungoogled-chromium/flags.gn are only declared
+	# for x64/arm64 builds; on armhf GN prints a warning for them instead of failing
+	./out/Default/gn gen out/Default
 }
 
 maybe_build() {

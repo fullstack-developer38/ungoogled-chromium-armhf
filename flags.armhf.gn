@@ -14,7 +14,6 @@ proprietary_codecs=true
 fatal_linker_warnings=false
 use_kerberos=false
 use_sysroot=true
-use_system_libffi=false
 v8_use_metagen=false
 rust_crubit_root="//third_party/rust-toolchain/crubit/"
 added_rust_stdlib_libs=["addr2line", "adler2", "gimli", "miniz_oxide"]
