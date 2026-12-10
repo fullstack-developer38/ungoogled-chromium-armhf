@@ -27,9 +27,18 @@ RUN apt-get -y install bison clang clang-format cmake debhelper desktop-file-uti
   python3-setuptools python3-six python3-xcbgen python-is-python3 qtbase5-dev rsync sudo uuid-dev valgrind vim wdiff x11-apps\
   xcb-proto xfonts-base xvfb xz-utils yasm
 
-# armhf target: V8's mksnapshot/torque are built for i386 (clang_x86_v8_arm toolchain) and
-# executed during the build, so the 32-bit x86 C runtime must be present in the container
-RUN dpkg --add-architecture i386 && apt-get -y update && apt-get -y install libc6:i386 libgcc-s1:i386 libstdc++6:i386
+# armhf target: V8's mksnapshot/torque and the v8_context_snapshot_generator are built for i386
+# (clang_x86_v8_arm toolchain) and executed during the build, so their 32-bit x86 runtime
+# libraries must be present in the container. The list follows lib32_list() in Chromium's
+# build/install-build-deps.py, using the Debian trixie (t64) package names.
+RUN dpkg --add-architecture i386 && apt-get -y update && apt-get -y install \
+  libc6:i386 libgcc-s1:i386 libstdc++6:i386 zlib1g:i386 libexpat1:i386 libpci3:i386 \
+  libasound2t64:i386 libatk-bridge2.0-0t64:i386 libatk1.0-0t64:i386 libatspi2.0-0t64:i386 \
+  libcairo2:i386 libdbus-1-3:i386 libdrm2:i386 libegl1:i386 libfontconfig1:i386 \
+  libfreetype6:i386 libgbm1:i386 libgl1:i386 libglib2.0-0t64:i386 libnspr4:i386 \
+  libnss3:i386 libpango-1.0-0:i386 libpangocairo-1.0-0:i386 libudev1:i386 libwayland-egl1:i386 \
+  libx11-6:i386 libx11-xcb1:i386 libxcb1:i386 libxcomposite1:i386 libxdamage1:i386 libxext6:i386 \
+  libxfixes3:i386 libxi6:i386 libxkbcommon0:i386 libxrandr2:i386 libxshmfence1:i386 libxtst6:i386
 
 # create builder user
 RUN groupadd -g 1000 builder && useradd -d /home/builder -g 1000 -u 1000 -m builder

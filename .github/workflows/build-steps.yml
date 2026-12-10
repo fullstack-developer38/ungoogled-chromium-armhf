@@ -13,6 +13,11 @@ on:
       runs-on:
         required: true
         type: string
+      resume-run-id:
+        description: "If set, skip source preparation and continue from that run's saved build cache."
+        required: false
+        type: string
+        default: ""
 
 env:
   ARCH: ${{ inputs.arch }}
@@ -48,10 +53,31 @@ jobs:
           retention-days: 1
 
       - name: Prepare build tree
+        if: ${{ inputs.resume-run-id == '' }}
         uses: ./.github/actions/build
         with:
           prepare-only: true
           use-existing-image: true
+
+      # Resume: copy the saved build tree of an earlier run into this run, so the
+      # build parts below continue from it instead of compiling from scratch.
+      - name: Download build cache of run ${{ inputs.resume-run-id }}
+        if: ${{ inputs.resume-run-id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: build-cache-${{ inputs.arch }}
+          path: .github/cache/
+          run-id: ${{ inputs.resume-run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Upload build cache to this run
+        if: ${{ inputs.resume-run-id != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-cache-${{ inputs.arch }}
+          path: .github/cache/build-cache-${{ inputs.arch }}.tar.zst
+          if-no-files-found: error
+          compression-level: 0
 
   build_part_01:
     runs-on: ${{ inputs.runs-on }}

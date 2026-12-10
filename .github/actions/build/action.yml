@@ -56,11 +56,16 @@ runs:
         _gha_final: ${{ inputs.final }}
       run: bash ./scripts/docker-build.sh
 
+    # Also save the tree when the build step failed (but did run), so the next run can
+    # resume from it with the resume-run-id input instead of compiling everything again.
     - name: Export build cache
+      id: export
+      if: ${{ !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
       shell: bash
       run: bash ./.github/scripts/export-cache.sh
 
     - name: Upload build cache
+      if: ${{ !cancelled() && steps.export.outcome == 'success' }}
       uses: actions/upload-artifact@v4
       with:
         name: build-cache-${{ env.ARCH }}
