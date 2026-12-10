@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    # Chromium's setuid sandbox helper (needed on kernels without user namespaces)
+    chown root:root /usr/lib/ungoogled-chromium/chrome-sandbox
+    chmod 4755 /usr/lib/ungoogled-chromium/chrome-sandbox
+fi
+
+exit 0

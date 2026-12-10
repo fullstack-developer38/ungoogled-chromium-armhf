@@ -1,0 +1,39 @@
+# GN args appended after ungoogled-chromium/flags.gn.
+# Any key set here replaces the same key from flags.gn (see write_gn_args in scripts/shared.sh).
+
+# --- general release settings (from ungoogled-chromium-portablelinux flags.linux.gn) ---
+is_official_build=true
+is_debug=false
+is_clang=true
+symbol_level=0
+blink_symbol_level=0
+disable_fieldtrial_testing_config=true
+blink_enable_generated_code_formatting=false
+ffmpeg_branding="Chrome"
+proprietary_codecs=true
+fatal_linker_warnings=false
+use_kerberos=false
+use_sysroot=true
+use_system_libffi=false
+v8_use_metagen=false
+rust_crubit_root="//third_party/rust-toolchain/crubit/"
+added_rust_stdlib_libs=["addr2line", "adler2", "gimli", "miniz_oxide"]
+
+# --- armhf target: Debian 12 (bookworm) 32-bit ARMv7 hard-float, NEON ---
+# (target_cpu/v8_target_cpu="arm" are appended by write_gn_args from $ARCH;
+#  the bullseye_armhf sysroot keeps the binary compatible with glibc >= 2.31)
+arm_float_abi="hard"
+
+# --- X11 only, no Wayland, no hardware video/GPU paths ---
+ozone_auto_platforms=false
+ozone_platform="x11"
+ozone_platform_x11=true
+ozone_platform_headless=true
+ozone_platform_wayland=false
+use_vaapi=false
+rtc_use_pipewire=false
+use_qt5=false
+use_qt6=false
+
+# no Widevine CDM exists for linux-armhf
+enable_widevine=false

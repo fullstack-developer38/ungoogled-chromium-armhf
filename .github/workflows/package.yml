@@ -1,0 +1,25 @@
+name: Repackage .deb from an earlier build
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: "Run ID of the finished build whose build cache should be packaged"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  ARCH: arm
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: ./.github/actions/package-deb
+        with:
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}

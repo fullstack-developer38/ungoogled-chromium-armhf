@@ -1,0 +1,75 @@
+name: Package armhf .deb
+description: Build the armhf .deb from the build tree, then test-install it in a clean Debian 12 armhf container
+
+inputs:
+  run-id:
+    description: "Take the build cache from this earlier workflow run instead of the current one"
+    required: false
+    default: ""
+  github-token:
+    description: "Token used to download artifacts from another run (needs actions:read)"
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Set up QEMU (armhf emulation)
+      uses: docker/setup-qemu-action@v3
+      with:
+        platforms: arm
+
+    - name: Download build cache (this run)
+      if: ${{ inputs.run-id == '' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: build-cache-${{ env.ARCH }}
+        path: .github/cache/
+
+    - name: Download build cache (earlier run)
+      if: ${{ inputs.run-id != '' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: build-cache-${{ env.ARCH }}
+        path: .github/cache/
+        run-id: ${{ inputs.run-id }}
+        github-token: ${{ inputs.github-token }}
+
+    - name: Import build cache
+      shell: bash
+      run: bash ./.github/scripts/import-cache.sh
+
+    - name: Stage package files
+      shell: bash
+      run: bash ./package/stage.sh
+
+    - name: Resolve Debian 12 armhf dependencies
+      shell: bash
+      run: docker run --rm --platform linux/arm/v7 -v "$PWD:/repo" -w /repo debian:bookworm bash package/resolve-deps.sh
+
+    - name: Build .deb
+      shell: bash
+      run: bash ./package/build-deb.sh
+
+    - name: Test install in clean Debian 12 armhf
+      shell: bash
+      run: docker run --rm --platform linux/arm/v7 -v "$PWD:/repo" -w /repo debian:bookworm bash package/test-deb.sh
+
+    - name: Upload .deb
+      uses: actions/upload-artifact@v4
+      with:
+        name: ungoogled-chromium-armhf-deb
+        path: build/deb/*.deb
+        if-no-files-found: error
+        compression-level: 0
+
+    - name: Upload test results
+      if: ${{ always() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ungoogled-chromium-armhf-test-results
+        path: |
+          build/deb/test/
+          build/deb/control
+          build/deb/needed-libs.txt
+        if-no-files-found: warn
