@@ -1,0 +1,63 @@
+--- a/third_party/swiftshader/third_party/subzero/src/IceAssemblerARM32.cpp
++++ b/third_party/swiftshader/third_party/subzero/src/IceAssemblerARM32.cpp
+@@ -2998,7 +2998,30 @@
+   // vector. For 64-bit the lower doubleword vector is loaded.
+ 
+   if (ElmtSize == 64) {
+-    return vldrq(OpQd, OpAddress, Ice::CondARM32::AL, TInfo);
++    // VLDR needs a word-aligned address and raises an alignment fault (SIGBUS)
++    // otherwise, which the Linux kernel does not fix up for VFP/NEON loads.
++    // Sub-vector loads (e.g. 16-bit vertex attributes) can be only 2-byte
++    // aligned, so use VLD1 (multiple single elements) into one D register
++    // instead: without an alignment qualifier it accepts any address.
++    //
++    // VLD1 (multiple single elements) - ARM section A8.8.320, encoding A1:
++    //   vld1.64 {<Dd>}, [<Rn>]
++    //
++    // 111101000D10nnnnddddttttssaammmm where tttt=DRegListSize1, Dddd=low
++    // half of Qd, nnnn=Rn, aa=0 (no alignment requirement), ss=3 (64-bit).
++    constexpr const char *Vld1d = "vld1d";
++    const IValueT Qd = encodeQRegister(OpQd, "Qd", Vld1d);
++    const IValueT Dd = mapQRegToDReg(Qd);
++    IValueT Address;
++    if (encodeAddress(OpAddress, Address, TInfo, NoImmOffsetAddress) !=
++        EncodedAsImmRegOffset)
++      llvm::report_fatal_error(std::string(Vld1d) + ": malform memory address");
++    const IValueT Rn = mask(Address, kRnShift, 4);
++    constexpr IValueT Rm = RegARM32::Reg_pc;
++    constexpr IValueT Opcode = B26 | B21;
++    constexpr IValueT Align = 0; // no alignment requirement.
++    emitVMem1Op(Opcode, Dd, Rn, Rm, DRegListSize1, ElmtSize, Align, Vld1d);
++    return;
+   }
+ 
+   // VLD1 (single elements to one lane) - ARMv7-A/R section A8.6.308, encoding
+@@ -3777,7 +3800,27 @@
+   // vector. For 64-bit the lower doubleword vector is stored.
+ 
+   if (ElmtSize == 64) {
+-    return vstrq(OpQd, OpAddress, Ice::CondARM32::AL, TInfo);
++    // VSTR needs a word-aligned address (see vld1 above); use VST1 (multiple
++    // single elements) from one D register, which accepts any address.
++    //
++    // VST1 (multiple single elements) - ARM section A8.8.404, encoding A1:
++    //   vst1.64 {<Dd>}, [<Rn>]
++    //
++    // 111101000D00nnnnddddttttssaammmm where tttt=DRegListSize1, Dddd=low
++    // half of Qd, nnnn=Rn, aa=0 (no alignment requirement), ss=3 (64-bit).
++    constexpr const char *Vst1d = "vst1d";
++    const IValueT Qd = encodeQRegister(OpQd, "Qd", Vst1d);
++    const IValueT Dd = mapQRegToDReg(Qd);
++    IValueT Address;
++    if (encodeAddress(OpAddress, Address, TInfo, NoImmOffsetAddress) !=
++        EncodedAsImmRegOffset)
++      llvm::report_fatal_error(std::string(Vst1d) + ": malform memory address");
++    const IValueT Rn = mask(Address, kRnShift, 4);
++    constexpr IValueT Rm = RegARM32::Reg_pc;
++    constexpr IValueT Opcode = B26;
++    constexpr IValueT Align = 0; // no alignment requirement.
++    emitVMem1Op(Opcode, Dd, Rn, Rm, DRegListSize1, ElmtSize, Align, Vst1d);
++    return;
+   }
+ 
+   // VST1 (single element from one lane) - ARMv7-A/R section A8.6.392, encoding

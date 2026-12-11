@@ -8,3 +8,4 @@ ungoogled-chromium/portablelinux/chromium-157-typescript.patch
 ungoogled-chromium/portablelinux/chromium-158-isolatedDeclarations.patch
 ungoogled-chromium/portablelinux/chromium-158-revert-gn-check-includes.patch
 ungoogled-chromium/armhf/rust-std-no-profiler-builtins.patch
+ungoogled-chromium/armhf/swiftshader-subzero-arm32-unaligned-vld1.patch

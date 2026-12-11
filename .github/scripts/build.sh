@@ -30,6 +30,18 @@ else
     
 	cd "$_src_dir"
 
+    # A tree restored from an earlier run's cache was patched with that run's patch set;
+    # bring it up to date with patches added since (see patches/incremental.series).
+    while read -r _p; do
+        case "$_p" in ''|'#'*) continue ;; esac
+        if patch -p1 -R -s -f --dry-run < "/repo/patches/$_p" > /dev/null 2>&1; then
+            echo "patch already applied: $_p"
+        else
+            patch -p1 -s -f --no-backup-if-mismatch < "/repo/patches/$_p"
+            echo "patch applied: $_p"
+        fi
+    done < /repo/patches/incremental.series
+
     set +e
 	timeout -k 5m -s INT "${_task_timeout}"s ninja -C out/Default chrome chrome_sandbox
     rc=$?
