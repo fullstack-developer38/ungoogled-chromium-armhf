@@ -84,6 +84,6 @@ su tester -s /bin/sh -c 'ungoogled-chromium --version' | tee "${_test}/version.t
 grep -q "Chromium" "${_test}/version.txt" || { echo "ERROR: --version failed"; exit 1; }
 
 echo "== 6. best-effort render tests (WebGL and a screenshot; failures here do not fail the job)"
-bash /repo/package/render-test.sh
+RENDER_MODE=single bash /repo/package/render-test.sh
 
 echo "All required checks passed."
