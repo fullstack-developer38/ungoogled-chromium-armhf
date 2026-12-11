@@ -30,8 +30,7 @@ else
     
 	cd "$_src_dir"
 
-    # A tree restored from an earlier run's cache was patched with that run's patch set;
-    # bring it up to date with patches added since (see patches/incremental.series).
+    # resumed trees come from an older run, apply any patches added since then
     while read -r _p; do
         case "$_p" in ''|'#'*) continue ;; esac
         if patch -p1 -R -s -f --dry-run < "/repo/patches/$_p" > /dev/null 2>&1; then
@@ -48,7 +47,7 @@ else
     set -e
 
     if [ "${_gha_final}" != "true" ] && [ "$rc" -eq 124 ]; then
-        echo "Task timed out after ${_task_timeout}s; continuing in next run."
+        echo "timed out after ${_task_timeout}s, continuing in next job"
         echo "status=running" >> "$GITHUB_OUTPUT"
         exit 0
     elif [ "$rc" -eq 0 ] && [ -x "${_out_dir}/chrome" ] && [ -x "${_out_dir}/chrome_sandbox" ]; then

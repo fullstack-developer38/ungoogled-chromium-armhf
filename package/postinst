@@ -2,7 +2,7 @@
 set -e
 
 if [ "$1" = "configure" ]; then
-    # Chromium's setuid sandbox helper (needed on kernels without user namespaces)
+    # suid sandbox (no user namespaces on old kernels)
     chown root:root /usr/lib/ungoogled-chromium/chrome-sandbox
     chmod 4755 /usr/lib/ungoogled-chromium/chrome-sandbox
 fi

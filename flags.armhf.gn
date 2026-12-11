@@ -1,7 +1,7 @@
-# GN args appended after ungoogled-chromium/flags.gn.
-# Any key set here replaces the same key from flags.gn (see write_gn_args in scripts/shared.sh).
+# extra gn args for armhf, added after ungoogled-chromium/flags.gn
+# same key here overrides the one in flags.gn (see write_gn_args)
 
-# --- general release settings (from ungoogled-chromium-portablelinux flags.linux.gn) ---
+# release stuff, same as portablelinux
 is_official_build=true
 is_debug=false
 is_clang=true
@@ -18,12 +18,12 @@ v8_use_metagen=false
 rust_crubit_root="//third_party/rust-toolchain/crubit/"
 added_rust_stdlib_libs=["addr2line", "adler2", "gimli", "miniz_oxide"]
 
-# --- armhf target: Debian 12 (bookworm) 32-bit ARMv7 hard-float, NEON ---
-# (target_cpu/v8_target_cpu="arm" are appended by write_gn_args from $ARCH;
-#  the bullseye_armhf sysroot keeps the binary compatible with glibc >= 2.31)
+# armhf (armv7 hard float + neon) for debian 12
+# target_cpu/v8_target_cpu come from $ARCH in write_gn_args.
+# bullseye sysroot = glibc 2.31, so bookworm libs are fine
 arm_float_abi="hard"
 
-# --- X11 only, no Wayland, no hardware video/GPU paths ---
+# x11 only, no wayland / vaapi / pipewire / qt
 ozone_auto_platforms=false
 ozone_platform="x11"
 ozone_platform_x11=true
@@ -34,5 +34,5 @@ rtc_use_pipewire=false
 use_qt5=false
 use_qt6=false
 
-# no Widevine CDM exists for linux-armhf
+# no widevine for arm32 linux anyway
 enable_widevine=false

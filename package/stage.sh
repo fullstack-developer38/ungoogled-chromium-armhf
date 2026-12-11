@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stage the file tree of the armhf .deb from the build output (runs on the x86_64 CI host).
+# put together the package tree from out/Default (runs on the x86 host)
 set -euo pipefail
 
 _root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,27 +16,27 @@ rm -rf "${_deb}"
 mkdir -p "${_lib}/locales" "${_pkg}/DEBIAN" "${_pkg}/usr/bin" "${_pkg}/etc/ungoogled-chromium" \
          "${_pkg}/usr/share/applications" "${_pkg}/usr/share/doc/ungoogled-chromium"
 
-# required runtime files
+# must have
 for f in chrome chrome_100_percent.pak chrome_200_percent.pak resources.pak icudtl.dat \
          v8_context_snapshot.bin libEGL.so libGLESv2.so libvk_swiftshader.so vk_swiftshader_icd.json; do
     cp -a "${_out}/${f}" "${_lib}/"
 done
 cp -a "${_out}"/locales/*.pak "${_lib}/locales/"
 
-# optional runtime files (present depending on the build configuration)
+# depends on build config
 for f in chrome_crashpad_handler snapshot_blob.bin libvulkan.so.1 MEIPreload PrivacySandboxAttestationsPreloaded; do
     if [ -e "${_out}/${f}" ]; then cp -a "${_out}/${f}" "${_lib}/"; fi
 done
 
-# setuid sandbox helper: the target kernel (4.4) has no user namespaces, so Chromium needs it
+# suid sandbox, 4.4 kernel has no user namespaces
 install -m 4755 "${_out}/chrome_sandbox" "${_lib}/chrome-sandbox"
 
-# drop symbol tables to save space on the device
+# strip to save space
 if [ -x "${_strip}" ]; then
     for f in "${_lib}"/chrome "${_lib}"/chrome_crashpad_handler "${_lib}"/*.so "${_lib}"/*.so.*; do
         if [ -f "$f" ]; then "${_strip}" --strip-unneeded "$f"; fi
     done
-    # stripping rewrites the file; make sure the sandbox helper keeps its mode
+    # strip resets the mode
     "${_strip}" --strip-unneeded "${_lib}/chrome-sandbox" && chmod 4755 "${_lib}/chrome-sandbox"
 fi
 
@@ -53,7 +53,7 @@ if [ "${_icons}" -eq 0 ] && [ -f "${_out}/product_logo_48.png" ]; then
     install -Dm644 "${_out}/product_logo_48.png" "${_pkg}/usr/share/icons/hicolor/48x48/apps/ungoogled-chromium.png"
 fi
 
-# launcher, default flags, desktop entry, maintainer scripts, docs
+# launcher, flags, desktop file, postinst, docs
 install -m755 "${_root}/package/ungoogled-chromium.sh" "${_pkg}/usr/bin/ungoogled-chromium"
 install -m644 "${_root}/package/default-flags" "${_pkg}/etc/ungoogled-chromium/flags"
 install -m644 "${_root}/package/ungoogled-chromium.desktop" "${_pkg}/usr/share/applications/ungoogled-chromium.desktop"

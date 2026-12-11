@@ -1,4 +1,3 @@
-# Patches that are also applied to a build tree restored from an earlier run's cache
-# (workflow input resume-run-id), where the normal patch step does not run again.
-# Every entry must also be listed in patches/series. Already applied patches are skipped.
+# patches to apply on top of a resumed build tree (resume-run-id),
+# skipped if already applied. keep them in patches/series too.
 ungoogled-chromium/armhf/swiftshader-subzero-arm32-unaligned-vld1.patch

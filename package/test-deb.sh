@@ -1,6 +1,6 @@
 #!/bin/bash
-# Install the .deb in a clean Debian 12 armhf container the same way the user will, then smoke-test it.
-# Runs inside an emulated `debian:bookworm` linux/arm/v7 container with the repo mounted at /repo.
+# install the .deb in a clean bookworm armhf container and check it works
+# runs in a debian:bookworm arm/v7 container (qemu), repo at /repo
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -14,15 +14,14 @@ _local="/tmp/$(basename "${_deb}")"
 
 apt-get update -qq
 
-# The debian:bookworm image can be older than the newest bookworm security updates. Bring it
-# up to date first, so the check below only reacts to upgrades our package itself would cause
-# and not to apt mixing new dependencies with stale base libraries.
-echo "== 0. bring the test system up to date (like a normal Debian 12 install)"
+# the docker image is usually behind on security updates, upgrade first so the
+# no-upgrade check below only catches upgrades caused by our package
+echo "== 0. apt upgrade the test container"
 apt-get -y -qq upgrade > /dev/null
 apt-get install -y -qq --no-install-recommends ca-certificates curl xz-utils > /dev/null
 
-echo "== 1a. every Depends must already be met by the original Debian 12.0 release (June 2023)"
-# This proves the package never forces an upgrade of a library on any bookworm system.
+echo "== 1a. Depends vs debian 12.0 versions"
+# -> installing never forces a lib upgrade on any bookworm
 _snap="https://snapshot.debian.org/archive/debian/20230611T000000Z/dists/bookworm/main/binary-armhf/Packages.xz"
 if curl -fsSL --retry 5 --max-time 600 "${_snap}" | xz -d > /tmp/bookworm-12.0-Packages; then
     awk '/^Package: /{p=$2} /^Version: /{print p, $2}' /tmp/bookworm-12.0-Packages > /tmp/v120
@@ -43,17 +42,17 @@ if curl -fsSL --retry 5 --max-time 600 "${_snap}" | xz -d > /tmp/bookworm-12.0-P
         [ "${_ok}" = yes ] || _bad=1
     done < /tmp/depends
     if [ "${_bad}" -ne 0 ]; then
-        echo "ERROR: some Depends need newer versions than Debian 12.0 has"
+        echo "ERROR: some deps need newer versions than debian 12.0"
         exit 1
     fi
 else
-    echo "WARNING: could not download the Debian 12.0 package list; check 1a skipped" | tee "${_test}/depends-vs-12.0.txt"
+    echo "WARNING: couldn't get the 12.0 package list, skipping 1a" | tee "${_test}/depends-vs-12.0.txt"
 fi
 
-echo "== 1b. dry run: installing must not upgrade any package that is already installed"
+echo "== 1b. dry run, nothing may get upgraded"
 apt-get install -s "${_local}" | tee "${_test}/apt-simulate.txt"
 if grep -E '^Inst [^ ]+ \[' "${_test}/apt-simulate.txt"; then
-    echo "ERROR: installing the package would upgrade existing system packages"
+    echo "ERROR: install would upgrade system packages"
     exit 1
 fi
 
@@ -64,26 +63,26 @@ if ! apt-get install -y --no-install-recommends "${_local}" > "${_test}/apt-inst
 fi
 tail -n 5 "${_test}/apt-install.log"
 
-echo "== 3. every shared library of chrome resolves"
+echo "== 3. ldd"
 ldd /usr/lib/ungoogled-chromium/chrome | tee "${_test}/ldd-chrome.txt"
 if grep -q "not found" "${_test}/ldd-chrome.txt"; then
-    echo "ERROR: chrome has unresolved libraries"
+    echo "ERROR: missing libs"
     exit 1
 fi
 
-echo "== 4. sandbox helper is setuid root"
+echo "== 4. chrome-sandbox perms"
 stat -c '%A %U:%G %n' /usr/lib/ungoogled-chromium/chrome-sandbox | tee "${_test}/sandbox-perms.txt"
 if [ "$(stat -c '%a %U' /usr/lib/ungoogled-chromium/chrome-sandbox)" != "4755 root" ]; then
-    echo "ERROR: chrome-sandbox must be mode 4755 owned by root"
+    echo "ERROR: chrome-sandbox should be 4755 root"
     exit 1
 fi
 
-echo "== 5. the browser starts (via the launcher, as a normal user)"
+echo "== 5. --version as normal user"
 useradd -m tester
 su tester -s /bin/sh -c 'ungoogled-chromium --version' | tee "${_test}/version.txt"
 grep -q "Chromium" "${_test}/version.txt" || { echo "ERROR: --version failed"; exit 1; }
 
-echo "== 6. best-effort render tests (WebGL and a screenshot; failures here do not fail the job)"
+echo "== 6. render test (best effort)"
 RENDER_MODE=single bash /repo/package/render-test.sh
 
-echo "All required checks passed."
+echo "all good"

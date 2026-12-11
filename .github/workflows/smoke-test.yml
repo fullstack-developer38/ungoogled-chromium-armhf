@@ -11,8 +11,7 @@ permissions:
   actions: read
 
 jobs:
-  # Real ARM hardware: the arm64 runner executes the 32-bit armhf container natively
-  # (AArch32 user mode), so the browser runs in its normal multi-process mode.
+  # arm64 runner can run armhf containers natively, so normal multi-process mode works
   render-test-arm:
     runs-on: ubuntu-24.04-arm
     steps:
@@ -29,8 +28,7 @@ jobs:
       - name: Host info
         run: uname -a; lscpu | head -20; cat /proc/cpu/alignment 2>/dev/null || true
 
-      # CAP_SYS_ADMIN lets the setuid chrome-sandbox create its PID/network namespaces inside
-      # Docker, as it can on a normal system; the browser itself still runs as a normal user.
+      # SYS_ADMIN so the suid sandbox can make its namespaces inside docker
       - name: Install and render-test in Debian 12 armhf (native)
         run: |
           docker run --rm --platform linux/arm/v7 --cap-add SYS_ADMIN -v "$PWD:/repo" -w /repo debian:bookworm bash -c '
@@ -60,7 +58,7 @@ jobs:
           name: ungoogled-chromium-armhf-render-test-arm
           path: build/deb/test/
 
-  # QEMU user-mode emulation on x86: single-process mode only (see package/render-test.sh).
+  # qemu on x86, single process only (child processes don't start under qemu-user)
   render-test-qemu:
     runs-on: ubuntu-24.04
     steps:

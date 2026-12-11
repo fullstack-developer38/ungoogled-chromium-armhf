@@ -1,10 +1,8 @@
 #!/bin/sh
-# Launcher for ungoogled-chromium (armhf build, X11, software rendering).
-#
-# Extra command line flags are read from (one flag per line, '#' starts a comment):
-#   /etc/ungoogled-chromium/flags                          (system-wide defaults)
-#   ${XDG_CONFIG_HOME:-~/.config}/ungoogled-chromium-flags.conf   (per user)
-# Flags given on the command line come last and win.
+# ungoogled-chromium launcher
+# flags are read from /etc/ungoogled-chromium/flags and
+# ~/.config/ungoogled-chromium-flags.conf (one per line, # = comment).
+# command line args go last
 
 APP_DIR=/usr/lib/ungoogled-chromium
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -21,7 +19,7 @@ CHROME_WRAPPER="$(readlink -f "$0")"
 CHROME_DESKTOP="ungoogled-chromium.desktop"
 export CHROME_WRAPPER CHROME_DESKTOP
 
-# Own profile directory, so it never touches a profile of Debian's chromium (~/.config/chromium).
+# separate profile dir so it doesn't mess with debian's chromium
 # shellcheck disable=SC2086
 exec "$APP_DIR/chrome" \
     --user-data-dir="$CONFIG_HOME/ungoogled-chromium" \

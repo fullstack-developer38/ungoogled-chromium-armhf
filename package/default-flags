@@ -1,20 +1,20 @@
-# Default flags for ungoogled-chromium on low-memory armhf devices without a working GPU.
-# One flag per line; lines starting with '#' are ignored. Edit as root, then restart the browser.
-# Per-user extra flags go in ~/.config/ungoogled-chromium-flags.conf
+# default flags (low ram, no gpu driver)
+# one per line, restart the browser after editing.
+# per user flags: ~/.config/ungoogled-chromium-flags.conf
 
-# This build supports X11 only (no Wayland).
+# x11 only build
 --ozone-platform=x11
 
-# No working GPU driver: run WebGL on the CPU with SwiftShader, so captcha and
-# bot-check scripts that need WebGL still work, and let the CPU compositor draw pages.
+# no gpu: webgl on the cpu via swiftshader (captchas / bot checks want webgl),
+# pages drawn by the cpu compositor
 --use-angle=swiftshader
 --enable-unsafe-swiftshader
 --disable-gpu-compositing
 
-# Memory savers for ~1 GB of RAM.
+# save ram (~1 GB)
 --renderer-process-limit=3
 --enable-low-end-device-mode
 --disk-cache-size=104857600
 
-# Remove the leading '#' if Chromium keeps asking to unlock a keyring:
+# uncomment if it keeps asking for a keyring password:
 #--password-store=basic

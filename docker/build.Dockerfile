@@ -27,10 +27,9 @@ RUN apt-get -y install bison clang clang-format cmake debhelper desktop-file-uti
   python3-setuptools python3-six python3-xcbgen python-is-python3 qtbase5-dev rsync sudo uuid-dev valgrind vim wdiff x11-apps\
   xcb-proto xfonts-base xvfb xz-utils yasm
 
-# armhf target: V8's mksnapshot/torque and the v8_context_snapshot_generator are built for i386
-# (clang_x86_v8_arm toolchain) and executed during the build, so their 32-bit x86 runtime
-# libraries must be present in the container. The list follows lib32_list() in Chromium's
-# build/install-build-deps.py, using the Debian trixie (t64) package names.
+# arm builds run some v8 tools (mksnapshot, torque, v8_context_snapshot_generator)
+# as 32-bit x86 binaries on the host, so they need i386 libs.
+# list is lib32_list() from chromium's install-build-deps.py, trixie names
 RUN dpkg --add-architecture i386 && apt-get -y update && apt-get -y install \
   libc6:i386 libgcc-s1:i386 libstdc++6:i386 zlib1g:i386 libexpat1:i386 libpci3:i386 \
   libasound2t64:i386 libatk-bridge2.0-0t64:i386 libatk1.0-0t64:i386 libatspi2.0-0t64:i386 \

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Write DEBIAN/control and build the .deb (runs on the CI host after resolve-deps.sh).
+# write the control file and build the .deb (after resolve-deps.sh)
 set -euo pipefail
 
 _root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -10,7 +10,7 @@ _version="$(cat "${_deb}/version")"
 _deps="$(sed -n 's/^shlibs:Depends=//p' "${_deb}/shlibs.txt")"
 [ -n "${_deps}" ] || { echo "ERROR: no dependencies in shlibs.txt"; exit 1; }
 
-# GTK 3 is loaded at runtime with dlopen (file pickers, dialogs), so it is not in the ELF NEEDED list
+# gtk3 is dlopen'ed (file dialogs etc), shlibdeps can't see it
 _deps="${_deps}, libgtk-3-0"
 
 _size="$(du -sk --exclude=DEBIAN "${_pkg}" | cut -f1)"

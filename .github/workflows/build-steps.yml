@@ -59,8 +59,7 @@ jobs:
           prepare-only: true
           use-existing-image: true
 
-      # Resume: copy the saved build tree of an earlier run into this run, so the
-      # build parts below continue from it instead of compiling from scratch.
+      # resume: grab the build cache from the old run and re-upload it here
       - name: Download build cache of run ${{ inputs.resume-run-id }}
         if: ${{ inputs.resume-run-id != '' }}
         uses: actions/download-artifact@v4

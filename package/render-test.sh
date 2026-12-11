@@ -1,13 +1,7 @@
 #!/bin/bash
-# Best-effort headless render checks for the installed package: WebGL through SwiftShader and a
-# page screenshot. Results go to build/deb/test/. Always exits 0; read the results.
-#
-# RENDER_MODE=single: run everything in one process (--single-process). Needed under QEMU
-#   user-mode emulation, where Chrome cannot launch its GPU/renderer child processes
-#   ("GPU process launch failed").
-# RENDER_MODE=multi (default): the normal multi-process browser, as on real hardware. Also
-#   tries one run with the sandbox enabled (the setuid chrome-sandbox when user namespaces
-#   are unavailable, as on the PlayStation Classic kernel).
+# headless webgl + screenshot check, results in build/deb/test/. never fails.
+# RENDER_MODE=single  --single-process, needed under qemu-user (can't start child processes)
+# RENDER_MODE=multi   normal mode for real hw, also does a run with the sandbox on
 set -uo pipefail
 
 _mode="${RENDER_MODE:-multi}"
@@ -36,7 +30,7 @@ if [ "${_mode}" = single ]; then
     _nosb+=" --single-process --no-zygote"
 fi
 
-# $1 = name, $2 = chrome command line (run as the unprivileged tester user)
+# $1 name, $2 chrome cmdline (runs as tester)
 run_webgl() {
     su tester -s /bin/sh -c "timeout 900 $2 --dump-dom file:///tmp/webgl.html" \
         > "${_test}/$1-dom.html" 2> "${_test}/$1.log"
@@ -56,8 +50,7 @@ else
 fi
 
 if [ "${_mode}" = multi ]; then
-    # Sandboxed run: no --no-sandbox. Chrome uses user namespaces when it can, otherwise the
-    # setuid helper /usr/lib/ungoogled-chromium/chrome-sandbox.
+    # with sandbox (userns if possible, otherwise the suid chrome-sandbox)
     run_webgl webgl-sandboxed "${_base} --user-data-dir=/tmp/hl-sb"
     su tester -s /bin/sh -c "timeout 600 ${_base} --user-data-dir=/tmp/hl-sb --dump-dom chrome://sandbox" \
         > "${_test}/sandbox-status.html" 2> "${_test}/sandbox-status.log"
