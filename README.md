@@ -18,7 +18,9 @@ It only pulls in missing libs. Nothing already installed gets upgraded (CI check
 
 Run it from the menu (Internet > Ungoogled Chromium) or with `ungoogled-chromium`.
 
-First start: ungoogled-chromium has no default search engine (no Google), so typing words in the address bar does nothing until you pick one in Settings > Search engine. Only needed once. The profile lives in `~/.config/ungoogled-chromium`, so it can sit next to Debian's `chromium` without problems.
+First start: ungoogled-chromium has no default search engine (no Google), so typing words in the address bar does nothing until you pick one in Settings > Search engine. Only needed once.
+
+The profile lives in `~/.config/ungoogled-chromium`, so it can sit next to Debian's `chromium` without problems.
 
 If some sites show empty boxes instead of letters (Chinese, Arabic etc), you're missing fonts:
 
