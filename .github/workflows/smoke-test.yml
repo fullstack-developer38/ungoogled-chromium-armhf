@@ -1,0 +1,49 @@
+name: Render-test a built .deb
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: "Run ID that produced the ungoogled-chromium-armhf-deb artifact"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  render-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU (armhf emulation)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - name: Download .deb
+        uses: actions/download-artifact@v4
+        with:
+          name: ungoogled-chromium-armhf-deb
+          path: build/deb/
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Install and render-test in Debian 12 armhf
+        run: |
+          docker run --rm --platform linux/arm/v7 -v "$PWD:/repo" -w /repo debian:bookworm bash -c '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            cp build/deb/ungoogled-chromium_*_armhf.deb /tmp/
+            apt-get install -y -qq --no-install-recommends /tmp/ungoogled-chromium_*_armhf.deb fonts-liberation > /dev/null
+            /usr/lib/ungoogled-chromium/chrome --version
+            bash package/render-test.sh
+          '
+
+      - name: Upload render results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ungoogled-chromium-armhf-render-test
+          path: build/deb/test/
