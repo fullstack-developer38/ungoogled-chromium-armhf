@@ -29,9 +29,11 @@ jobs:
       - name: Host info
         run: uname -a; lscpu | head -20; cat /proc/cpu/alignment 2>/dev/null || true
 
+      # CAP_SYS_ADMIN lets the setuid chrome-sandbox create its PID/network namespaces inside
+      # Docker, as it can on a normal system; the browser itself still runs as a normal user.
       - name: Install and render-test in Debian 12 armhf (native)
         run: |
-          docker run --rm --platform linux/arm/v7 -v "$PWD:/repo" -w /repo debian:bookworm bash -c '
+          docker run --rm --platform linux/arm/v7 --cap-add SYS_ADMIN -v "$PWD:/repo" -w /repo debian:bookworm bash -c '
             set -e
             export DEBIAN_FRONTEND=noninteractive
             uname -m
@@ -44,9 +46,9 @@ jobs:
 
       - name: Crash diagnostics (only if a render test crashed)
         run: |
-          if grep -qE 'exit code: (132|134|135|139)' build/deb/test/*.log; then
+          if grep -qE 'exit code: (132|134|135|139)|exit_code=(132|134|135|139)' build/deb/test/*.log; then
             docker run --rm --platform linux/arm/v7 --cap-add SYS_PTRACE --security-opt seccomp=unconfined \
-              -v "$PWD:/repo" -w /repo debian:bookworm bash package/crash-diag.sh | tee build/deb/test/crash-diag.txt
+              -v "$PWD:/repo" -w /repo debian:bookworm bash package/crash-diag.sh
           else
             echo "no crash"
           fi

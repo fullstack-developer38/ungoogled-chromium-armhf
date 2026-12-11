@@ -59,5 +59,10 @@ if [ "${_mode}" = multi ]; then
     # Sandboxed run: no --no-sandbox. Chrome uses user namespaces when it can, otherwise the
     # setuid helper /usr/lib/ungoogled-chromium/chrome-sandbox.
     run_webgl webgl-sandboxed "${_base} --user-data-dir=/tmp/hl-sb"
+    su tester -s /bin/sh -c "timeout 600 ${_base} --user-data-dir=/tmp/hl-sb --dump-dom chrome://sandbox" \
+        > "${_test}/sandbox-status.html" 2> "${_test}/sandbox-status.log"
+    echo "sandbox status exit code: $?" | tee -a "${_test}/sandbox-status.log"
+    sed -e 's/<[^>]*>/ /g' "${_test}/sandbox-status.html" | tr -s ' \n' | head -c 2000; echo
 fi
+chmod -R a+rwX "${_test}"
 exit 0
