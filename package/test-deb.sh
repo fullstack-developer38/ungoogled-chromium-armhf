@@ -14,7 +14,43 @@ _local="/tmp/$(basename "${_deb}")"
 
 apt-get update -qq
 
-echo "== 1. dry run: installing must not upgrade any package that is already installed"
+# The debian:bookworm image can be older than the newest bookworm security updates. Bring it
+# up to date first, so the check below only reacts to upgrades our package itself would cause
+# and not to apt mixing new dependencies with stale base libraries.
+echo "== 0. bring the test system up to date (like a normal Debian 12 install)"
+apt-get -y -qq upgrade > /dev/null
+apt-get install -y -qq --no-install-recommends ca-certificates curl xz-utils > /dev/null
+
+echo "== 1a. every Depends must already be met by the original Debian 12.0 release (June 2023)"
+# This proves the package never forces an upgrade of a library on any bookworm system.
+_snap="https://snapshot.debian.org/archive/debian/20230611T000000Z/dists/bookworm/main/binary-armhf/Packages.xz"
+if curl -fsSL --retry 5 --max-time 600 "${_snap}" | xz -d > /tmp/bookworm-12.0-Packages; then
+    awk '/^Package: /{p=$2} /^Version: /{print p, $2}' /tmp/bookworm-12.0-Packages > /tmp/v120
+    dpkg-deb -f "${_local}" Depends | tr ',' '\n' | sed 's/^ *//; s/ *$//' > /tmp/depends
+    _bad=0
+    while read -r _dep; do
+        [ -n "${_dep}" ] || continue
+        _ok=no
+        _alts="$(printf '%s\n' "${_dep}" | tr '|' '\n')"
+        while read -r _alt; do
+            _name="$(printf '%s\n' "${_alt}" | awk '{print $1}')"
+            _rel="$(printf '%s\n' "${_alt}" | sed -n 's/.*(\([<>=]*\) *\([^)]*\)).*/\1 \2/p')"
+            _have="$(awk -v p="${_name}" '$1==p{print $2; exit}' /tmp/v120)"
+            [ -n "${_have}" ] || continue
+            if [ -z "${_rel}" ] || dpkg --compare-versions "${_have}" ${_rel}; then _ok=yes; fi
+        done <<< "${_alts}"
+        printf '%-45s %s\n' "${_dep}" "${_ok}" | tee -a "${_test}/depends-vs-12.0.txt"
+        [ "${_ok}" = yes ] || _bad=1
+    done < /tmp/depends
+    if [ "${_bad}" -ne 0 ]; then
+        echo "ERROR: some Depends need newer versions than Debian 12.0 has"
+        exit 1
+    fi
+else
+    echo "WARNING: could not download the Debian 12.0 package list; check 1a skipped" | tee "${_test}/depends-vs-12.0.txt"
+fi
+
+echo "== 1b. dry run: installing must not upgrade any package that is already installed"
 apt-get install -s "${_local}" | tee "${_test}/apt-simulate.txt"
 if grep -E '^Inst [^ ]+ \[' "${_test}/apt-simulate.txt"; then
     echo "ERROR: installing the package would upgrade existing system packages"
